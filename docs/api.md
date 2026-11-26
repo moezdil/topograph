@@ -48,6 +48,18 @@ ssl:
 # For more details about credential configuration, refer to the docs/providers section.
 # credentialsPath:
 
+# providerParams: parameters for the provider (optional). The API server uses them
+# only for the http provider, together with the credentials from credentialsPath,
+# when a request carries no `provider.creds`: both come from the config and the
+# request's `provider.params` are ignored. Holds no secrets. See
+# docs/providers/http.md#parameters-and-credentials.
+# providerParams:
+#   request:
+#     url: https://topology.example.com/v1/nodes
+#   auth:
+#     type: apiKey
+#     headerName: X-API-Key
+
 # env: environment variable names and values to inject into Topograph's shell (optional).
 # The `PATH` variable, if provided, will append the specified value to the existing `PATH`.
 # env:
@@ -113,7 +125,7 @@ Topograph exposes five endpoints for interacting with the service. Below are the
   - **provider**: (optional) Selects the topology source and provides any provider-specific authentication or parameters.
     - **name**: (optional) A name from the [supported providers](./overview.md#supported-providers). This parameter will override the provider set in the topograph config.
     - **creds**: (optional) A key-value map with provider-specific parameters for authentication.
-    - **params**: (optional) A key-value map with provider-specific parameters. The `test` provider uses these parameters for response simulation; for complete behavior and examples, see [Test Mode and Test Provider](./providers/test.md).
+    - **params**: (optional) A key-value map with provider-specific parameters. For the [`http`](./providers/http.md#parameters-and-credentials) provider, `params` carries the endpoint and `auth` settings and is used with the request's **creds**; without **creds** the API server's `providerParams` and saved credentials are used instead. The `test` provider uses these parameters for response simulation; for complete behavior and examples, see [Test Mode and Test Provider](./providers/test.md).
       - **topologyLabels**: Required for [`k8s-node-labels`](./providers/k8s-node-labels.md). A nonempty list of distinct Node label keys, closest fabric tier first. An optional `nodeSelector` map filters Nodes. `requireReady` enables readiness filtering (default `false`); `onMissingLabel` chooses `skip` (default) or `fail` for Nodes with incomplete labels.
       - **accelerator**: (optional) Used in: [`dra`, `infiniband-k8s`, `infiniband-bm`]. Configures accelerator-domain discovery independently of network-fabric discovery. For InfiniBand, omitting this section or setting it to an empty object disables accelerator-domain discovery. DRA supports only `kubernetes-label` and retains its legacy `nvidia.com/gpu.clique` default when the section is omitted.
         - **source**: (required when `accelerator` is non-empty) `nvidia-smi`, `kubernetes-label` (`dra` and `infiniband-k8s`), or `none`. DRA accepts only `kubernetes-label`.

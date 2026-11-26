@@ -34,3 +34,7 @@ data:
     {{- if .Values.config.credentialsSecret }}
     credentialsPath: /etc/topograph/credentials/credentials.yaml
     {{- end }}
+    {{- with .Values.config.providerParams }}
+    providerParams:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}

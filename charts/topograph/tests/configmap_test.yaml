@@ -88,3 +88,27 @@ tests:
       - matchRegex:
           path: data["topograph-config.yaml"]
           pattern: "credentialsPath: /etc/topograph/credentials/credentials.yaml"
+
+  - it: omits the provider parameters by default
+    asserts:
+      - notMatchRegex:
+          path: data["topograph-config.yaml"]
+          pattern: "providerParams:"
+
+  - it: renders the provider parameters next to the credentials secret
+    set:
+      config:
+        credentialsSecret: topograph-http-credentials
+        providerParams:
+          request:
+            url: https://topology.example.com/v1/nodes
+          auth:
+            type: apiKey
+            headerName: X-API-Key
+    asserts:
+      - matchRegex:
+          path: data["topograph-config.yaml"]
+          pattern: "(?m)^credentialsPath: /etc/topograph/credentials/credentials.yaml$"
+      - matchRegex:
+          path: data["topograph-config.yaml"]
+          pattern: "(?m)^providerParams:\\n  auth:\\n    headerName: X-API-Key\\n    type: apiKey\\n  request:\\n    url: https://topology.example.com/v1/nodes$"

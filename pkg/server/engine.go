@@ -28,6 +28,7 @@ import (
 	"github.com/dsx-ai-factory/topograph/pkg/engines"
 	"github.com/dsx-ai-factory/topograph/pkg/metrics"
 	"github.com/dsx-ai-factory/topograph/pkg/providers"
+	httpprovider "github.com/dsx-ai-factory/topograph/pkg/providers/http"
 	"github.com/dsx-ai-factory/topograph/pkg/registry"
 	"github.com/dsx-ai-factory/topograph/pkg/topology"
 )
@@ -97,10 +98,7 @@ func processTopologyRequest(tr *topology.Request) ([]byte, *httperr.Error) {
 		return nil, err
 	}
 
-	prv, err := prvLoader(ctx, providers.Config{
-		Creds:  checkCredentials(tr.Provider.Creds, srv.cfg.Credentials),
-		Params: tr.Provider.Params,
-	})
+	prv, err := prvLoader(ctx, providerConfig(&tr.Provider, srv.cfg.Credentials, srv.cfg.ProviderParams))
 	if err != nil {
 		return nil, err
 	}
@@ -119,11 +117,24 @@ func processTopologyRequest(tr *topology.Request) ([]byte, *httperr.Error) {
 	return eng.GenerateOutput(ctx, graph, tr.Engine.Params)
 }
 
-func checkCredentials(payloadCreds, cfgCreds map[string]any) map[string]any {
-	if len(payloadCreds) != 0 {
-		return payloadCreds
+// providerConfig picks the provider's credentials and parameters. Credentials
+// come from the request when it carries any, otherwise from the API server's
+// config.
+//
+// The http provider's parameters name the endpoint credentials are sent to, so
+// for it the parameters and the credentials always come from the same source,
+// never one from each: a request that carries credentials brings its own
+// parameters, and otherwise both come from the server's config. A caller
+// cannot send the server's saved credentials to an endpoint of its choosing.
+// With no credentials anywhere, the request's parameters are used.
+func providerConfig(prv *topology.Provider, cfgCreds, cfgParams map[string]any) providers.Config {
+	if len(prv.Creds) != 0 {
+		return providers.Config{Creds: prv.Creds, Params: prv.Params}
 	}
-	return cfgCreds
+	if prv.Name == httpprovider.NAME && (len(cfgCreds) != 0 || len(cfgParams) != 0) {
+		return providers.Config{Creds: cfgCreds, Params: cfgParams}
+	}
+	return providers.Config{Creds: cfgCreds, Params: prv.Params}
 }
 
 func resolveComputeInstances(ctx context.Context, eng engines.Engine, prv providers.Provider, requested []topology.ComputeInstances) ([]topology.ComputeInstances, *httperr.Error) {

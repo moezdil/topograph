@@ -123,6 +123,17 @@ config:
   #     key: topology.kubernetes.io/region
   # Optional secret with API credentials
   # credentialsSecret:
+  # Optional provider parameters for the API server, used together with
+  # credentialsSecret by the http provider: requests that carry no credentials
+  # use these parameters (endpoint, auth, pagination, mapping) and the saved
+  # credentials as one unit, so a caller cannot send the saved credentials to an
+  # endpoint of its choosing. Holds no secrets.
+  # providerParams:
+  #   request:
+  #     url: https://topology.example.com/v1/nodes
+  #   auth:
+  #     type: apiKey
+  #     headerName: X-API-Key
 
 podAnnotations: {}
 podLabels: {}

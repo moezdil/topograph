@@ -127,40 +127,37 @@ func (*resolvingProvider) GenerateTopologyConfig(_ context.Context, _ *int, _ []
 	return nil, nil
 }
 
-func TestCheckCredentials(t *testing.T) {
-	credPayload := map[string]any{"key1": "val1"}
-	credConfig := map[string]any{"key2": "val2"}
+func TestProviderConfig(t *testing.T) {
+	reqCreds := map[string]any{"key1": "val1"}
+	reqParams := map[string]any{"request": map[string]any{"url": "https://request.example.invalid/"}}
+	cfgCreds := map[string]any{"key2": "val2"}
+	cfgParams := map[string]any{"request": map[string]any{"url": "https://server.example.invalid/"}}
 
-	testCases := []struct {
-		name     string
-		payload  map[string]any
-		config   map[string]any
-		expected map[string]any
+	for _, tc := range []struct {
+		name               string
+		provider           string
+		reqCreds, reqParam map[string]any
+		cfgCreds, cfgParam map[string]any
+		wantCreds, wantPrm map[string]any
 	}{
-		{
-			name:     "Case 1: payload only",
-			payload:  credPayload,
-			expected: credPayload,
-		},
-		{
-			name:     "Case 2: config only",
-			config:   credConfig,
-			expected: credConfig,
-		},
-		{
-			name:     "Case 3: both",
-			payload:  credPayload,
-			config:   credConfig,
-			expected: credPayload,
-		},
-	}
-
-	for _, tc := range testCases {
+		// Other providers: credentials from the request or the server, the request's parameters.
+		{"other: request creds", "test", reqCreds, reqParams, cfgCreds, cfgParams, reqCreds, reqParams},
+		{"other: server creds", "test", nil, reqParams, cfgCreds, cfgParams, cfgCreds, reqParams},
+		{"other: no creds", "test", nil, reqParams, nil, nil, nil, reqParams},
+		// http: parameters and credentials come from one source.
+		{"http: request creds bring request params", "http", reqCreds, reqParams, cfgCreds, cfgParams, reqCreds, reqParams},
+		{"http: server source ignores request params", "http", nil, reqParams, cfgCreds, cfgParams, cfgCreds, cfgParams},
+		{"http: server creds never pair with request params", "http", nil, reqParams, cfgCreds, nil, cfgCreds, nil},
+		{"http: server params without creds", "http", nil, reqParams, nil, cfgParams, nil, cfgParams},
+		{"http: nothing on the server uses the request", "http", nil, reqParams, nil, nil, nil, reqParams},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.expected, checkCredentials(tc.payload, tc.config))
+			prv := &topology.Provider{Name: tc.provider, Creds: tc.reqCreds, Params: tc.reqParam}
+			pc := providerConfig(prv, tc.cfgCreds, tc.cfgParam)
+			require.Equal(t, tc.wantCreds, pc.Creds)
+			require.Equal(t, tc.wantPrm, pc.Params)
 		})
 	}
-
 }
 
 func TestResolveComputeInstancesPrecedence(t *testing.T) {
